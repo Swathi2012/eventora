@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model booking {
+  id        Int            @id @default(autoincrement())
+  userId    Int
+  eventId   Int
+  quantity  Int
+  status    booking_status @default(CONFIRMED)
+  bookedAt  DateTime       @default(now())
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  event     event          @relation(fields: [eventId], references: [id], map: "Booking_eventId_fkey")
+  user      user           @relation(fields: [userId], references: [id], map: "Booking_userId_fkey")
+  ticket    ticket[]
+
+  @@unique([userId, eventId], map: "Booking_userId_eventId_key")
+  @@index([eventId], map: "Booking_eventId_idx")
+  @@index([status], map: "Booking_status_idx")
+  @@index([userId], map: "Booking_userId_idx")
+}
+
+model category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique(map: "Category_name_key") @db.VarChar(100)
+  slug      String   @unique(map: "Category_slug_key") @db.VarChar(120)
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  event     event[]
+}
+
+model event {
+  id            Int          @id @default(autoincrement())
+  title         String       @db.VarChar(200)
+  description   String       @db.Text
+  venue         String       @db.VarChar(255)
+  startDateTime DateTime
+  endDateTime   DateTime
+  capacity      Int
+  status        event_status @default(DRAFT)
+  organizerId   Int
+  categoryId    Int
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  booking       booking[]
+  category      category     @relation(fields: [categoryId], references: [id], map: "Event_categoryId_fkey")
+  organizer     organizer    @relation(fields: [organizerId], references: [id], map: "Event_organizerId_fkey")
+
+  @@index([categoryId], map: "Event_categoryId_idx")
+  @@index([organizerId], map: "Event_organizerId_idx")
+  @@index([startDateTime], map: "Event_startDateTime_idx")
+  @@index([status], map: "Event_status_idx")
+}
+
+model organizer {
+  id               Int      @id @default(autoincrement())
+  userId           Int      @unique(map: "Organizer_userId_key")
+  organizationName String   @db.VarChar(150)
+  bio              String?  @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  event            event[]
+  user             user     @relation(fields: [userId], references: [id], map: "Organizer_userId_fkey")
+}
+
+model ticket {
+  id         Int           @id @default(autoincrement())
+  bookingId  Int
+  ticketCode String        @unique(map: "Ticket_ticketCode_key") @db.VarChar(100)
+  status     ticket_status @default(ACTIVE)
+  issuedAt   DateTime      @default(now())
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  booking    booking       @relation(fields: [bookingId], references: [id], map: "Ticket_bookingId_fkey")
+
+  @@index([bookingId], map: "Ticket_bookingId_idx")
+  @@index([status], map: "Ticket_status_idx")
+}
+
+model user {
+  id           Int        @id @default(autoincrement())
+  name         String     @db.VarChar(100)
+  email        String     @unique(map: "User_email_key") @db.VarChar(255)
+  passwordHash String     @db.VarChar(255)
+  role         user_role  @default(USER)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  booking      booking[]
+  organizer    organizer?
+}
+
+enum ticket_status {
+  ACTIVE
+  CANCELLED
+  USED
+}
+
+enum booking_status {
+  CONFIRMED
+  CANCELLED
+}
+
+enum user_role {
+  USER
+  ORGANIZER
+  ADMIN
+}
+
+enum event_status {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
