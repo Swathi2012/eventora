@@ -1,26 +1,45 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
 
 export const getClientIdentifier = (request: Request): string => {
-  // Only trust Vercel's standard deployment environment.
-  if (process.env.VERCEL !== "1") {
-    if (process.env.NODE_ENV !== "production") {
-      return "local-development";
-    }
+  const isVercel = process.env.VERCEL === "1";
 
+  const isRailway = Boolean(process.env.RAILWAY_ENVIRONMENT);
+
+  // Local development only
+  if (process.env.NODE_ENV !== "production" && !isVercel && !isRailway) {
+    return "local-development";
+  }
+
+  let clientIp: string | null = null;
+
+  if (isVercel) {
+    clientIp = request.headers.get("x-forwarded-for");
+  } else if (isRailway) {
+    clientIp = request.headers.get("x-real-ip");
+  } else {
     throw new Error("Trusted client identification is not configured.");
   }
 
-  const forwardedFor = request.headers.get("x-forwarded-for");
-
-  if (!forwardedFor) {
+  if (!clientIp) {
     throw new Error("Unable to identify the client.");
   }
 
-  // Standard Vercel deployment without an external proxy.
-  const clientIp = forwardedFor.trim();
+  clientIp = clientIp.trim();
 
-  // Avoid storing raw IP addresses in Redis keys.
-  return createHash("sha256").update(clientIp).digest("hex");
+  // Reject missing, malformed or multiple IP addresses.
+  if (!isIP(clientIp)) {
+    throw new Error("Invalid client IP address.");
+  }
+
+  const secret = process.env.AUTH_SECRET;
+
+  if (!secret || secret.length < 32) {
+    throw new Error("A secure AUTH_SECRET is required.");
+  }
+
+  // Avoid storing raw client IP addresses in Redis.
+  return createHmac("sha256", secret).update(clientIp).digest("hex");
 };
