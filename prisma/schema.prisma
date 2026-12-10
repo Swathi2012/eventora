@@ -16,14 +16,16 @@ model booking {
   bookedAt  DateTime       @default(now())
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
-  event     event          @relation(fields: [eventId], references: [id], map: "Booking_eventId_fkey")
-  user      user           @relation(fields: [userId], references: [id], map: "Booking_userId_fkey")
-  ticket    ticket[]
+
+  event  event    @relation(fields: [eventId], references: [id], map: "Booking_eventId_fkey")
+  user   user     @relation(fields: [userId], references: [id], map: "Booking_userId_fkey")
+  ticket ticket[]
 
   @@unique([userId, eventId], map: "Booking_userId_eventId_key")
   @@index([eventId], map: "Booking_eventId_idx")
   @@index([status], map: "Booking_status_idx")
   @@index([userId], map: "Booking_userId_idx")
+  @@map("Booking")
 }
 
 model category {
@@ -33,6 +35,8 @@ model category {
   createdAt DateTime @default(now())
   updatedAt DateTime
   event     event[]
+
+  @@map("Category")
 }
 
 model event {
@@ -48,14 +52,16 @@ model event {
   categoryId    Int
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
-  booking       booking[]
-  category      category     @relation(fields: [categoryId], references: [id], map: "Event_categoryId_fkey")
-  organizer     organizer    @relation(fields: [organizerId], references: [id], map: "Event_organizerId_fkey")
+
+  booking   booking[]
+  category  category  @relation(fields: [categoryId], references: [id], map: "Event_categoryId_fkey")
+  organizer organizer @relation(fields: [organizerId], references: [id], map: "Event_organizerId_fkey")
 
   @@index([categoryId], map: "Event_categoryId_idx")
   @@index([organizerId], map: "Event_organizerId_idx")
   @@index([startDateTime], map: "Event_startDateTime_idx")
   @@index([status], map: "Event_status_idx")
+  @@map("Event")
 }
 
 model organizer {
@@ -65,8 +71,11 @@ model organizer {
   bio              String?  @db.Text
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
-  event            event[]
-  user             user     @relation(fields: [userId], references: [id], map: "Organizer_userId_fkey")
+
+  event event[]
+  user  user    @relation(fields: [userId], references: [id], map: "Organizer_userId_fkey")
+
+  @@map("Organizer")
 }
 
 model ticket {
@@ -77,22 +86,27 @@ model ticket {
   issuedAt   DateTime      @default(now())
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
-  booking    booking       @relation(fields: [bookingId], references: [id], map: "Ticket_bookingId_fkey")
+
+  booking booking @relation(fields: [bookingId], references: [id], map: "Ticket_bookingId_fkey")
 
   @@index([bookingId], map: "Ticket_bookingId_idx")
   @@index([status], map: "Ticket_status_idx")
+  @@map("Ticket")
 }
 
 model user {
-  id           Int        @id @default(autoincrement())
-  name         String     @db.VarChar(100)
-  email        String     @unique(map: "User_email_key") @db.VarChar(255)
-  passwordHash String     @db.VarChar(255)
-  role         user_role  @default(USER)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  booking      booking[]
-  organizer    organizer?
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(100)
+  email        String    @unique(map: "User_email_key") @db.VarChar(255)
+  passwordHash String    @db.VarChar(255)
+  role         user_role @default(USER)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  booking   booking[]
+  organizer organizer?
+
+  @@map("User")
 }
 
 enum ticket_status {
